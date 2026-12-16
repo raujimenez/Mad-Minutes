@@ -17,11 +17,11 @@ const problemGenerator = (operand) => {
     let secondNumber = Math.floor(Math.random() * MAX) + 1;
     
     if(sanatizedOperand == OPERANDS[3]){
-        do{
-            firstNumber = Math.floor(Math.random() * MAX);
-            secondNumber = Math.floor(Math.random() * MAX) + 1;
-        }
-        while(firstNumber % secondNumber != 0);
+        // Pick the divisor and quotient, then multiply, so the answer is
+        // always a whole number and the divisor is never zero.
+        const quotient = Math.floor(Math.random() * MAX);
+        secondNumber = Math.floor(Math.random() * MAX) + 1;
+        firstNumber = quotient * secondNumber;
     }
     firstNumber = String(firstNumber);
     secondNumber = String(secondNumber);

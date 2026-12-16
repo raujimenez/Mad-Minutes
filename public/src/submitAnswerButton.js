@@ -4,7 +4,11 @@ const submitAnswerButton = () => {
     
     const answerURL = '/solutions?id=' + parameterID;
     fetch(answerURL)
-    .then(response => response.json())
+    .then(response => {
+        if(!response.ok)
+            throw new Error('Answers not found');
+        return response.json();
+    })
     .then(answerSet => {
 
         const wrongAnswers = [];
@@ -21,5 +25,8 @@ const submitAnswerButton = () => {
         }
         problemCard.setAttribute('class', 'text-center display-4 text-success')
         problemCard.innerHTML = String(answerSet.length - wrongAnswers.length) + ' OUT OF ' + String(answerSet.length);
+    })
+    .catch(() => {
+        alert('Could not check your answers.');
     });
 }
