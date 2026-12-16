@@ -1,37 +1,34 @@
-require('dotenv').config();
-
 const express = require('express');
 const problemRouter = express.Router();
 
 const problemGenerator = require('../middleware/problemGenerator');
-const answerGenerator = require('../middleware/checker');
+const { getProblemCollection } = require('../db');
 
-const dbClient = require('mongodb').MongoClient;
+const DEFAULT_SIZE = 30;
+const MIN_SIZE = 1;
+const MAX_SIZE = 100;
 
-problemRouter.get('/', (req, res) => {
-    const problemGen = (size) => {
-        const problemArray = [];
-        for(let i = 0; i < size; i++) 
-            problemArray.push(problemGenerator(''));
-        return problemArray;
+problemRouter.get('/', async (req, res) => {
+    let size = DEFAULT_SIZE;
+    if (req.query.size !== undefined) {
+        size = Number.parseInt(req.query.size, 10);
+        if (Number.isNaN(size))
+            return res.status(400).json({ error: 'size must be an integer' });
+        size = Math.min(MAX_SIZE, Math.max(MIN_SIZE, size));
     }
 
-    let problems = problemGen(0);
-    if(req.query.size != undefined)
-        problems = problemGen(req.query.size);
-    else
-        problems = problemGen(30);
-    dbClient.connect(process.env.DBCONNECTION, (err, client) => {
-        const db = client.db('Mad-Minutes');
-        const problemCollection = db.collection('problem-sets');
-        
-        const problemObject = {problems};
-        problemCollection.findOneAndUpdate(problemObject, {$set : problemObject}, {upsert : true});
-        
-        client.close();
-    });
+    const problems = [];
+    for (let i = 0; i < size; i++)
+        problems.push(problemGenerator(''));
 
-    res.send('inserted ' + JSON.stringify(problems));
-})
+    try {
+        const problemCollection = await getProblemCollection();
+        await problemCollection.insertOne({ problems });
+        res.send('inserted ' + JSON.stringify(problems));
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
 
 module.exports = problemRouter;

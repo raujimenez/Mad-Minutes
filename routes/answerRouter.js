@@ -1,34 +1,28 @@
-require('dotenv').config();
-
 const express = require('express');
 const answerRouter = express.Router();
 
-const mongodb = require('mongodb');
-const dbClient = mongodb.MongoClient;
-
+const { ObjectId } = require('mongodb');
+const { getProblemCollection } = require('../db');
 const answerGenerator = require('../middleware/checker');
 
-answerRouter.get('/', (req, res) => {
-    dbClient.connect(process.env.DBCONNECTION, (err, client) => {
-        const db = client.db('Mad-Minutes');
-        const problemCollection = db.collection('problem-sets');
-        const id = String(req.query.id);
+answerRouter.get('/', async (req, res) => {
+    const id = String(req.query.id);
+    if (!ObjectId.isValid(id))
+        return res.status(400).json({ error: 'Invalid id' });
 
-        problemCollection.find({_id : mongodb.ObjectId(id)}).toArray((error, items) => {
-            const problems = items[0].problems;
-            const answers = [];
-            for(let i = 0; i < problems.length; i++) {
-                const firstNum = Number(problems[i].firstNum);
-                const secondNum = Number(problems[i].secondNum);
-                const operand = problems[i].operand;
-                answers.push(answerGenerator(firstNum, secondNum, operand));
-            }
-            res.json(answers);
-        });
+    try {
+        const problemCollection = await getProblemCollection();
+        const problemSet = await problemCollection.findOne({ _id: new ObjectId(id) });
+        if (!problemSet || !Array.isArray(problemSet.problems))
+            return res.status(404).json({ error: 'Problem set not found' });
 
-        client.close();
-    })
+        const answers = problemSet.problems.map(problem =>
+            answerGenerator(Number(problem.firstNum), Number(problem.secondNum), problem.operand));
+        res.json(answers);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
 });
-
 
 module.exports = answerRouter;

@@ -4,7 +4,11 @@ const showProblem = () => {
     
     const gameURL = '/set?id=' + parameterID;
     fetch(gameURL)
-    .then(response => response.json())
+    .then(response => {
+        if(!response.ok)
+            throw new Error('Problem set not found');
+        return response.json();
+    })
     .then(problemSet => {
         const problems = problemSet[0].problems;
         
@@ -56,5 +60,9 @@ const showProblem = () => {
             problemField.appendChild(problemFieldCard);
         }
 
+    })
+    .catch(() => {
+        const problemField = document.getElementById('problem-card');
+        problemField.innerHTML = 'Could not load that problem set.';
     });
 }
