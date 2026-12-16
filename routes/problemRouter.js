@@ -23,8 +23,8 @@ problemRouter.get('/', async (req, res) => {
 
     try {
         const problemCollection = await getProblemCollection();
-        await problemCollection.insertOne({ problems });
-        res.send('inserted ' + JSON.stringify(problems));
+        const result = await problemCollection.insertOne({ problems });
+        res.send('inserted ' + JSON.stringify(problems) + '\nid: ' + result.insertedId);
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Internal server error' });

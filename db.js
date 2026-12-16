@@ -16,7 +16,7 @@ const getDb = async () => {
 
     if (!client) {
         if (!connecting) {
-            const candidate = new MongoClient(process.env.DBCONNECTION);
+            const candidate = new MongoClient(process.env.DBCONNECTION, { serverSelectionTimeoutMS: 5000 });
             connecting = candidate.connect()
                 .then(() => { client = candidate; return client; })
                 .finally(() => { connecting = null; });
